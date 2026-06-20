@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>掲示板</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f5f7;
+      --card: #ffffff;
+      --primary: #4f46e5;
+      --primary-dark: #4338ca;
+      --danger: #ef4444;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+    }
+
+    /* ========== AUTH SCREEN ========== */
+    #auth-screen {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100dvh;
+      padding: 24px 16px;
+    }
+
+    .auth-card {
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.10);
+      padding: 32px 28px;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .auth-logo {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .auth-logo h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: -.02em;
+    }
+
+    .auth-logo p {
+      font-size: .8125rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* タブ */
+    .auth-tabs {
+      display: flex;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .auth-tab {
+      flex: 1;
+      padding: 9px;
+      border: none;
+      background: transparent;
+      font-size: .875rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      font-family: inherit;
+      transition: all .15s;
+    }
+
+    .auth-tab.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* フォーム */
+    .auth-form-group {
+      margin-bottom: 14px;
+    }
+
+    .auth-form-group label {
+      display: block;
+      font-size: .8125rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .auth-form-group input {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: .9375rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color .15s;
+    }
+
+    .auth-form-group input:focus {
+      border-color: var(--primary);
+    }
+
+    .auth-submit {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      margin-top: 6px;
+      transition: background .15s;
+    }
+
+    .auth-submit:hover { background: var(--primary-dark); }
+    .auth-submit:disabled { opacity: .5; cursor: not-allowed; }
+
+    .auth-error {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      font-size: .8125rem;
+      color: var(--danger);
+      display: none;
+    }
+
+    .auth-error.show { display: block; }
+
+    /* ========== HEADER ========== */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .header-left h1 {
+      font-size: 1.125rem;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: -.02em;
+    }
+
+    .header-left p {
+      font-size: .6875rem;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .user-email {
+      font-size: .75rem;
+      color: var(--muted);
+      max-width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .logout-btn {
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: .8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all .15s;
+      white-space: nowrap;
+    }
+
+    .logout-btn:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* ========== BOARD ========== */
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px 16px 80px;
+    }
+
+    .post-form {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .post-form h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .form-group {
+      flex: 1;
+      margin-bottom: 12px;
+    }
+
+    .form-row .form-group { margin-bottom: 0; }
+
+    .form-group label {
+      display: block;
+      font-size: .8125rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: .9375rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color .15s;
+      resize: vertical;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus { border-color: var(--primary); }
+
+    .form-group textarea { min-height: 80px; }
+
+    .submit-btn {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity .15s;
+    }
+
+    .submit-btn:hover { opacity: .9; }
+    .submit-btn:active { opacity: .8; }
+    .submit-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .posts-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+
+    .posts-header h2 { font-size: 1rem; font-weight: 700; }
+    .posts-count { font-size: .8125rem; color: var(--muted); }
+
+    .post-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .post-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      border-left: 4px solid var(--primary);
+    }
+
+    .post-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .post-meta-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .room-badge {
+      display: inline-block;
+      background: #eef2ff;
+      color: var(--primary);
+      font-size: .6875rem;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 2px 10px;
+      white-space: nowrap;
+    }
+
+    .post-name { font-size: .875rem; font-weight: 700; }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 2px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      transition: color .15s;
+    }
+
+    .delete-btn:hover { color: var(--danger); }
+
+    .post-body {
+      font-size: .9375rem;
+      line-height: 1.6;
+      word-break: break-all;
+      white-space: pre-wrap;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 48px 16px;
+      color: var(--muted);
+    }
+
+    .empty svg { margin-bottom: 12px; opacity: .35; }
+    .empty p { font-size: .9375rem; }
+
+    .loading {
+      text-align: center;
+      padding: 32px;
+      color: var(--muted);
+      font-size: .9375rem;
+    }
+
+    /* ========== TOAST ========== */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #1f2937;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: .875rem;
+      font-weight: 500;
+      z-index: 200;
+      transition: transform .25s ease;
+      white-space: nowrap;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.error { background: var(--danger); }
+
+    .realtime-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: .6875rem;
+      color: #059669;
+      font-weight: 600;
+      background: #ecfdf5;
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+
+    .realtime-dot {
+      width: 6px; height: 6px;
+      background: #059669;
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .4; }
+    }
+
+    /* 表示切替 */
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<!-- ========== 認証画面 ========== -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <h1>📋 掲示板</h1>
+      <p>ログインして投稿しましょう</p>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" type="button">ログイン</button>
+      <button class="auth-tab" id="tab-signup" type="button">新規登録</button>
+    </div>
+
+    <div class="auth-form-group">
+      <label for="auth-email">メールアドレス</label>
+      <input type="email" id="auth-email" placeholder="example@email.com" autocomplete="email" />
+    </div>
+    <div class="auth-form-group">
+      <label for="auth-password">パスワード</label>
+      <input type="password" id="auth-password" placeholder="6文字以上" autocomplete="current-password" />
+    </div>
+
+    <button class="auth-submit" id="auth-submit" type="button">ログイン</button>
+
+    <div class="auth-error" id="auth-error"></div>
+  </div>
+</div>
+
+<!-- ========== 掲示板画面 ========== -->
+<div id="board-screen" class="hidden">
+  <header>
+    <div class="header-left">
+      <h1>📋 掲示板</h1>
+      <p id="header-sub">読み込み中…</p>
+    </div>
+    <div class="header-right">
+      <span class="user-email" id="user-email"></span>
+      <button class="logout-btn" id="logout-btn" type="button">ログアウト</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="post-form">
+      <h2>✏️ 新しい投稿</h2>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="input-name">名前 <span style="color:#ef4444">*</span></label>
+          <input type="text" id="input-name" placeholder="名前を入力" maxlength="50" autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label for="input-room">ルーム <span style="color:#ef4444">*</span></label>
+          <input type="text" id="input-room" placeholder="例: general" maxlength="50" autocomplete="off" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="input-body">メッセージ <span style="color:#ef4444">*</span></label>
+        <textarea id="input-body" placeholder="メッセージを入力（Cmd+Enter で送信）" maxlength="1000"></textarea>
+      </div>
+      <button class="submit-btn" id="submit-btn" type="button">投稿する</button>
+    </div>
+
+    <div class="posts-header">
+      <h2>投稿一覧</h2>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="posts-count" id="posts-count"></span>
+        <span class="realtime-badge"><span class="realtime-dot"></span>リアルタイム</span>
+      </div>
+    </div>
+
+    <div class="post-list" id="post-list">
+      <div class="loading">読み込み中…</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+  import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.4'
+
+  // ★ ここを自分の Supabase プロジェクトの値に変更してください
+  const SUPABASE_URL = 'https://juwkgkdhzlywcgaxyedc.supabase.co'
+  const SUPABASE_KEY = 'sb_publishable_v8WVOejfUy21WQM1kksxBQ_94lagLtS'
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)
+
+  // ---- ユーティリティ ----
+  function showToast(msg, isError = false) {
+    const el = document.getElementById('toast')
+    el.textContent = msg
+    el.className = 'toast' + (isError ? ' error' : '')
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show')))
+    setTimeout(() => el.classList.remove('show'), 3000)
+  }
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  }
+
+  // ---- 画面切替 ----
+  function showAuth()  {
+    document.getElementById('auth-screen').classList.remove('hidden')
+    document.getElementById('board-screen').classList.add('hidden')
+  }
+
+  function showBoard(user) {
+    document.getElementById('auth-screen').classList.add('hidden')
+    document.getElementById('board-screen').classList.remove('hidden')
+    document.getElementById('user-email').textContent = user.email
+    fetchMessages()
+  }
+
+  // ==============================
+  // AUTH
+  // ==============================
+  let currentMode = 'login' // 'login' | 'signup'
+
+  document.getElementById('tab-login').addEventListener('click', () => setMode('login'))
+  document.getElementById('tab-signup').addEventListener('click', () => setMode('signup'))
+
+  function setMode(mode) {
+    currentMode = mode
+    document.getElementById('tab-login').classList.toggle('active', mode === 'login')
+    document.getElementById('tab-signup').classList.toggle('active', mode === 'signup')
+    document.getElementById('auth-submit').textContent = mode === 'login' ? 'ログイン' : '新規登録'
+    resetErrorEl()
+  }
+
+  function resetErrorEl() {
+    const errEl = document.getElementById('auth-error')
+    errEl.classList.remove('show')
+    errEl.style.color = ''
+    errEl.style.background = ''
+    errEl.style.borderColor = ''
+  }
+
+  document.getElementById('auth-submit').addEventListener('click', async () => {
+    const email    = document.getElementById('auth-email').value.trim()
+    const password = document.getElementById('auth-password').value
+    const errEl    = document.getElementById('auth-error')
+    const btn      = document.getElementById('auth-submit')
+
+    resetErrorEl()
+
+    if (!email || !password) {
+      showAuthError('メールアドレスとパスワードを入力してください')
+      return
+    }
+
+    btn.disabled = true
+    btn.textContent = '処理中…'
+
+    let error
+
+    if (currentMode === 'login') {
+      const res = await supabase.auth.signInWithPassword({ email, password })
+      error = res.error
+    } else {
+      const res = await supabase.auth.signUp({ email, password })
+      error = res.error
+      if (!error) {
+        showAuthSuccess('確認メールを送信しました。メール内のリンクをクリックしてからログインしてください。')
+        btn.disabled = false
+        btn.textContent = '新規登録'
+        return
+      }
+    }
+
+    btn.disabled = false
+    btn.textContent = currentMode === 'login' ? 'ログイン' : '新規登録'
+
+    if (error) {
+      showAuthError(translateAuthError(error.message))
+    }
+  })
+
+  function showAuthError(msg) {
+    const errEl = document.getElementById('auth-error')
+    errEl.textContent = msg
+    errEl.style.color = ''
+    errEl.style.background = ''
+    errEl.style.borderColor = ''
+    errEl.classList.add('show')
+  }
+
+  function showAuthSuccess(msg) {
+    const errEl = document.getElementById('auth-error')
+    errEl.textContent = msg
+    errEl.style.color = '#059669'
+    errEl.style.background = '#ecfdf5'
+    errEl.style.borderColor = '#6ee7b7'
+    errEl.classList.add('show')
+  }
+
+  function translateAuthError(msg) {
+    if (msg.includes('Invalid login credentials'))  return 'メールアドレスまたはパスワードが間違っています'
+    if (msg.includes('Email not confirmed'))         return 'メールアドレスが未確認です。届いた確認メールのリンクをクリックしてください'
+    if (msg.includes('User already registered'))     return 'このメールアドレスはすでに登録されています'
+    if (msg.includes('Password should be at least')) return 'パスワードは6文字以上にしてください'
+    if (msg.includes('Unable to validate email'))    return 'メールアドレスの形式が正しくありません'
+    return msg
+  }
+
+  // Enter キーでも送信
+  ;['auth-email', 'auth-password'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('auth-submit').click()
+    })
+  })
+
+  // ログアウト
+  document.getElementById('logout-btn').addEventListener('click', async () => {
+    await supabase.auth.signOut()
+    showToast('ログアウトしました')
+    showAuth()
+  })
+
+  // セッション監視
+  supabase.auth.onAuthStateChange((_event, session) => {
+    if (session?.user) {
+      showBoard(session.user)
+    } else {
+      showAuth()
+    }
+  })
+
+  // ==============================
+  // BOARD
+  // ==============================
+  let messages = []
+
+  function render() {
+    const list      = document.getElementById('post-list')
+    const count     = document.getElementById('posts-count')
+    const headerSub = document.getElementById('header-sub')
+
+    count.textContent     = `${messages.length}件`
+    headerSub.textContent = `${messages.length}件の投稿`
+
+    if (messages.length === 0) {
+      list.innerHTML = `
+        <div class="empty">
+          <svg width="48" height="48" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+              d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+          </svg>
+          <p>まだ投稿がありません。最初の投稿をしてみましょう！</p>
+        </div>`
+      return
+    }
+
+    list.innerHTML = messages.map(m => `
+      <div class="post-card" data-id="${m.id}">
+        <div class="post-card-header">
+          <div class="post-meta-top">
+            <span class="room-badge"># ${esc(m.room)}</span>
+            <span class="post-name">👤 ${esc(m.name)}</span>
+          </div>
+          <button class="delete-btn" data-action="delete" title="削除">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+            </svg>
+          </button>
+        </div>
+        <div class="post-body">${esc(m.body)}</div>
+      </div>
+    `).join('')
+  }
+
+  async function fetchMessages() {
+    const { data, error } = await supabase
+      .from('messages')
+      .select('*')
+      .order('id', { ascending: false })
+
+    if (error) {
+      document.getElementById('post-list').innerHTML =
+        `<div class="empty"><p>データの取得に失敗しました。<br>${esc(error.message)}</p></div>`
+      return
+    }
+
+    messages = data
+    render()
+  }
+
+  async function submitPost() {
+    const name = document.getElementById('input-name').value.trim()
+    const room = document.getElementById('input-room').value.trim()
+    const body = document.getElementById('input-body').value.trim()
+
+    if (!name) { showToast('名前を入力してください', true); return }
+    if (!room) { showToast('ルームを入力してください', true); return }
+    if (!body) { showToast('メッセージを入力してください', true); return }
+
+    const btn = document.getElementById('submit-btn')
+    btn.disabled = true
+    btn.textContent = '投稿中…'
+
+    const { error } = await supabase.from('messages').insert([{ name, room, body }])
+
+    btn.disabled = false
+    btn.textContent = '投稿する'
+
+    if (error) { showToast('投稿失敗: ' + error.message, true); return }
+
+    document.getElementById('input-body').value = ''
+    showToast('投稿しました！')
+  }
+
+  async function deleteMessage(id) {
+    if (!confirm('この投稿を削除しますか？')) return
+    const { error } = await supabase.from('messages').delete().eq('id', id)
+    if (error) { showToast('削除失敗: ' + error.message, true); return }
+    showToast('削除しました')
+  }
+
+  document.getElementById('submit-btn').addEventListener('click', submitPost)
+
+  document.getElementById('input-body').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submitPost()
+  })
+
+  document.getElementById('post-list').addEventListener('click', e => {
+    const card = e.target.closest('[data-id]')
+    if (!card) return
+    if (e.target.closest('[data-action]')?.dataset.action === 'delete') {
+      deleteMessage(card.dataset.id)
+    }
+  })
+
+  supabase
+    .channel('messages-channel')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, fetchMessages)
+    .subscribe()
+</script>
+</body>
+</html>
